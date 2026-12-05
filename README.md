@@ -1,6 +1,6 @@
 # Jacqueline Construction: From Time Sheets to a Production-Reporting Platform
 
-Two years of internal software at Jacqueline Construction, an underground and aerial **fiber-construction contractor** headquartered in Wylie, TX.
+Two years of internal production-reporting and job-costing software at Jacqueline Construction, an underground and aerial **fiber-construction contractor** headquartered in Wylie, TX.
 
 I'm the developer who built it. It started as a set of job and time-tracking tools. It is now a role-secured production-reporting platform that crews, construction managers, project managers and executives work from every day.
 
@@ -10,8 +10,10 @@ I'm the developer who built it. It started as a set of job and time-tracking too
 
 | | |
 |---|---|
-| Manual reporting effort | **−70%**, about **250+ hours/year** returned to ops |
-| Staff on the tools | **50+** field and office users |
+| Time saved | **~6 hours a day** across **25 Construction Managers** |
+| Report generation | **~2 hours → 3 seconds** |
+| Platform scale | **5,000+** field reports/year, **149** active projects, **44** subcontractors, **12** billable work types |
+| Business supported | A contractor with up to **$40M** in annual revenue |
 | Commits on the current platform | **206**, from Sep 2025 to Nov 2026 |
 | Data migrated off Airtable | **~4,800** production entries and **218** projects |
 | Surface area | **13** routes, **29** API handlers |
@@ -27,10 +29,10 @@ I'm the developer who built it. It started as a set of job and time-tracking too
 **Problem.** Job status and hours lived in spreadsheets, texts and phone calls. Pulling together labor cost for a single job took days, and the office and the field rarely agreed on the numbers.
 
 **What I built:**
-- Job and time-tracking tools in **React, Redux, Node.js/Express and MySQL**, used by 50+ field and office staff.
+- Job and time-tracking tools in **React, Redux, Node.js/Express and MySQL**, used by field and office staff.
 - Real-time job status, labor-cost tracking per crew and job, and reporting the office no longer had to assemble by hand.
 
-**Result:** manual reporting effort fell **70%**, saving **250+ hours a year**. Features shipped on biweekly cycles, working directly with operations.
+**Result:** the first step away from compiling reports by hand. Features shipped on biweekly cycles, working directly with operations.
 
 ### Phase 2: Production reporting on Airtable (Sep 2025)
 
