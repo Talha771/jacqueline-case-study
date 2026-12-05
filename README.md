@@ -1,77 +1,102 @@
-# Jacqueline Construction: Job & Time Tracking Systems
+# Jacqueline Construction: From Time Sheets to a Production-Reporting Platform
 
-A production full-stack system serving 50+ field and office staff, reducing manual reporting effort by **70%**.
+Two years of internal software at Jacqueline Construction, an underground and aerial **fiber-construction contractor** headquartered in Wylie, TX.
 
-## Problem Statement
+I'm the developer who built it. It started as a set of job and time-tracking tools. It is now a role-secured production-reporting platform that crews, construction managers, project managers and executives work from every day.
 
-Jacqueline Construction relied on manual time tracking and job status reporting across distributed field teams. Operations faced:
-- **Scattered data** across spreadsheets, text messages, and phone calls
-- **Labor cost analysis paralysis** — no way to quickly understand project margins
-- **Reporting overhead** — 250+ hours annually lost to manual consolidation
-- **Disconnection** between field reality and office planning
+> The source is private (internal company software). This repo is the public write-up.
 
-## Solution
+## By the numbers
 
-Built an end-to-end job and time-tracking platform combining:
-- **Real-time tracking** — crews log work directly from the field
-- **Automated aggregation** — SQL queries transform raw data into operational intelligence
-- **Labor analytics** — instant visibility into job costs, per-crew productivity, and project profitability
-- **Biweekly release cycle** — rapid iteration responding to business feedback
+| | |
+|---|---|
+| Manual reporting effort | **−70%**, about **250+ hours/year** returned to ops |
+| Staff on the tools | **50+** field and office users |
+| Commits on the current platform | **206**, from Sep 2025 to Nov 2026 |
+| Data migrated off Airtable | **~4,800** production entries and **218** projects |
+| Surface area | **13** routes, **29** API handlers |
+| Schema | **9** Postgres tables, **27+** SQL migrations |
+| Access model | **6** roles, enforced at **5** layers |
+| RLS test suite | **35 / 35** passing (forged-JWT policy tests) |
+| Design and ops docs | **~5,000** lines, including scaling plans for 100K and 10M entries |
 
-## Technical Approach
+## The history
 
-### Architecture
-- **Frontend:** React + Redux for consistent state across time tracking, job status, and reporting views
-- **Backend:** Node.js + Express handling real-time data ingestion and aggregation
-- **Database:** MySQL with relational modeling optimized for historical queries and trend analysis
-- **Deployment:** Monitored for 100% uptime (crews depend on it daily)
+### Phase 1: Job and time tracking (Oct 2024 – Aug 2025)
 
-### Key Technical Challenges
+**Problem.** Job status and hours lived in spreadsheets, texts and phone calls. Pulling together labor cost for a single job took days, and the office and the field rarely agreed on the numbers.
 
-**1. Real-time Data Accuracy Under Pressure**
-- Field crews work offline; syncing when connectivity returns
-- Solution: Optimistic updates on client + server-side conflict resolution ensuring no data loss
+**What I built:**
+- Job and time-tracking tools in **React, Redux, Node.js/Express and MySQL**, used by 50+ field and office staff.
+- Real-time job status, labor-cost tracking per crew and job, and reporting the office no longer had to assemble by hand.
 
-**2. Labor Cost Aggregation at Scale**
-- 50+ concurrent users across multiple jobs, tracking hours against multiple cost centers
-- Solution: Materialized views in MySQL pre-computing daily labor costs; queries execute in <100ms
+**Result:** manual reporting effort fell **70%**, saving **250+ hours a year**. Features shipped on biweekly cycles, working directly with operations.
 
-**3. Operational Translation**
-- Operations team spoke in vague terms ("we want to know if jobs are profitable")
-- Solution: Direct collaboration weekly; shipped working features instead of specifications, refined based on actual use
+### Phase 2: Production reporting on Airtable (Sep 2025)
 
-## Results & Impact
+**Problem.** Time was only half the picture. Operations also needed production: how many feet were bored, how much fiber was pulled, and how many handholes were set and splices made, per subcontractor, per job, per day.
 
-| Metric | Impact |
-|--------|--------|
-| Manual reporting effort | **70% reduction** |
-| Annual hours saved | **250+ hours/year** |
-| Time to labor cost insight | <5 min (was 2+ days manual) |
-| Feature velocity | Biweekly releases shipping |
-| Staff adoption | 50+ daily active users |
+**What I built:**
+- A **Next.js** front end over **Airtable**, packaged as an installable **PWA** so crews could file daily production from their phones.
+- Dashboards for PMs and executives on top of it.
 
-## Key Learnings
+Airtable was the right call for getting adoption fast. It was the wrong long-term foundation for permissions, reporting performance and data integrity.
 
-### 1. Business Requirements Emerge Through Use
-Gathering requirements upfront doesn't work. Real needs emerge when people use a working system. Biweekly cycles meant operations could refine "we want to know profitability" into specific reports after seeing mock data.
+### Phase 3: Rebuilt on Postgres (Aug 2026 – present)
 
-### 2. SQL Aggregation Outperforms Application Logic
-Initially tempted to aggregate in Node.js; pushing that logic to MySQL (with proper indexes) improved performance 10x and made debugging easier.
+I moved the platform onto **Supabase Postgres**. This phase is most of the commit history.
 
-### 3. Field Teams Need Offline-First Design
-Even with cell service improving, crews still enter data offline. Optimistic updates + background sync became the core architecture.
+**Migration**
+- A custom ETL pipeline: **extract → transform → audit → generate SQL → apply → verify**, with integrity tests at the end.
+- About **4,800 entries and 218 projects** moved off Airtable with every count reconciled.
+- Auth moved from NextAuth to **Google Workspace SSO** on Supabase Auth, limited to an allow-list of company email domains.
 
-### 4. Small Teams Can Overcome Scope Creep Through Velocity
-Every stakeholder had requests; shipping fast meant feedback arrived before scope exploded. No 6-month roadmaps — just what ships in 2 weeks.
+**One permission model, enforced everywhere**
+- Six roles: `field`, `cm`, `pm`, `executive`, `admin`, `super_admin`.
+- All of them are defined in a **single capability table**. That table drives five layers:
+  1. middleware path gates;
+  2. API route guards that re-read the live user row;
+  3. services that scope which rows a caller can see;
+  4. Postgres **row-level security** evaluated under the caller's JWT;
+  5. the UI.
+- A lint rule keeps all database access inside one data-layer folder, so no component can bypass the model.
 
-## Tech Stack Summary
+**Reporting in the database**
+- Dashboard slices, facets and project summaries are **SQL functions**, not loops in JavaScript, and the RLS policies are tuned for them.
+- Executives get day, week and month breakdown matrices, by-PM views, charts, CSV export and client-side PDF reports.
+- PM and CM scorecards sit alongside them.
 
-- **Frontend:** React, Redux, React Router, TailwindCSS
-- **Backend:** Node.js, Express, middleware for auth/logging
-- **Database:** MySQL with materialized views for performance
-- **DevOps:** Docker for local dev/CI consistency; EC2 for production
+**Built for how the field actually works**
+- **Emergency jobs:** an after-hours outage call creates the project *and* its first production entry in one transaction. The office tidies up the details the next morning.
+- Projects with no production for **21 days** are put on hold automatically.
+- Project codes (`CUSTOMER-YEAR-NNNN`) are allocated under an advisory lock, so two people can never get the same code.
 
-## Contact & Questions
+**An admin grid people actually like**
+- A spreadsheet-style **MUI X DataGrid** with server-side pagination and sorting, per-cell saves, optimistic updates with rollback and page prefetching.
+- Its columns are generated from PostgREST's OpenAPI schema, so a new database column shows up without UI work.
 
-Built Oct 2024 – Present at Jacqueline Construction (Wylie, TX).  
-Reach out to discuss full-stack product decisions, field operations software, or labor analytics challenges.
+**Tested where it matters**
+- Test suites cover the capability table, the cache-invalidation graph, the database relationships against the query keys, and RLS policies probed with forged claims (**35/35**).
+- There are also API smoke tests and browser checks for the query cache and the admin grid.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js 15 (App Router), React 19, MUI 7 and MUI X DataGrid, TanStack Query 5 |
+| Data | Supabase Postgres 17, PostgREST, row-level security, SQL functions, `pg_trgm` |
+| Auth | Supabase Auth with Google Workspace OAuth and a domain allow-list |
+| Reports | Client-side PDF (jsPDF), CSV export |
+| Ops | Vercel, LogRocket, Node test runner, Puppeteer |
+| Phase 1 | React, Redux, Node.js/Express, MySQL |
+
+## What I learned
+
+1. **Ship on the tool people will adopt, then migrate.** Airtable got crews filing entries in weeks. Postgres made the numbers trustworthy. Doing it in the other order would have meant a perfect system nobody used.
+2. **Put the rules in one place and enforce them in every layer.** Once roles live in a single table, adding a seat or changing what a PM can see is a one-line change that the database itself enforces.
+3. **Aggregate in SQL.** Moving totals out of the application and into SQL functions made dashboards faster and turned "why is this number different?" into a query anyone can read.
+4. **Requirements show up through use.** Biweekly releases let operations turn "are jobs profitable?" into specific reports after they had seen working ones.
+
+---
+
+Built Oct 2024 – present at Jacqueline Construction (Wylie, TX) by **Muhammad Talha (TJ)**. Happy to talk through field-operations software, Postgres RLS or migrations off Airtable.
